@@ -10,6 +10,7 @@ import InventoryItemRow from '@/components/inventory/InventoryItemRow'
 import { LOCATIONS } from '@/lib/constants'
 import AppBackground from '@/components/layout/AppBackground'
 import PullToRefresh from '@/components/ui/PullToRefresh'
+import ErrorBanner from '@/components/ui/ErrorBanner'
 
 interface AggregatedItem {
   itemId: string
@@ -62,6 +63,7 @@ export default function InventoryPage() {
   const [stockFilters, setStockFilters] = useState<string[]>(DEFAULT_STOCK_FILTERS)
   const [allItems, setAllItems] = useState<AggregatedItem[]>([])
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState(false)
   const [householdId, setHouseholdId] = useState<string | null>(null)
   const [catalogItems, setCatalogItems] = useState<CatalogItem[]>([])
   const [catalogLoading, setCatalogLoading] = useState(false)
@@ -77,8 +79,9 @@ export default function InventoryPage() {
   }, [])
 
   async function loadInventory(hid: string) {
+    setLoadError(false)
     const supabase = createClient()
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from('inventory')
       .select(`
         id, quantity, unit, location, manual_low_flag,
@@ -87,6 +90,7 @@ export default function InventoryPage() {
       .eq('household_id', hid)
       .eq('items.active', true)
 
+    if (error) { setLoadError(true); setLoading(false); return }
     if (!data) { setLoading(false); return }
 
     // Aggregate by item_id
@@ -253,7 +257,14 @@ export default function InventoryPage() {
         </div>
       ) : (
         <>
-          {filtered.length === 0 ? (
+          {loadError ? (
+            <div style={{ padding: '20px 20px 0' }}>
+              <ErrorBanner
+                message="Couldn't load your inventory — try again."
+                onRetry={() => householdId && loadInventory(householdId)}
+              />
+            </div>
+          ) : filtered.length === 0 ? (
             <div style={{ padding: '40px 20px', textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 16 }}>
               <div style={{ fontSize: 40 }}>{query ? '🔍' : '📦'}</div>
               <p className="text-sm" style={{ color: 'var(--muted)' }}>

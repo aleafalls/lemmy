@@ -1202,4 +1202,32 @@ Not a build phase — a set of checks worth running through before opening the a
 
 ---
 
+## Pilot Readiness Checklist
+
+Not a build phase — a checklist for opening Lemmy to 10–20 outside test users instead of just Erica. Derived from a full readiness review (codebase + Vercel + Supabase + Anthropic usage + market scan) run 2026-07-24. Unlike the phases above, most of these don't have a single natural "done" point tied to one feature; revisit before any meaningful expansion of the tester group.
+
+### Before inviting the first testers
+
+- [ ] Dashboard (`src/app/(app)/page.tsx`) and Inventory (`src/app/(app)/inventory/page.tsx:79-91`) treat a failed Supabase read the same as an empty household — surface an actual error state instead. Otherwise a network hiccup reads to a tester as "my data disappeared."
+- [ ] Add a self-service "leave household" action for non-owner members — `HouseholdClient.tsx:315` currently only lets the owner remove others; a regular member has no exit today.
+- [ ] Add a basic per-household daily cap on the AI routes that have no rate limiting today (`enrich-item`, `find-recipe`, `meal-ideas`, `recipes/import`, `canonicalize-ingredients`) — closes the "Enrich All" bulk-backfill and unlimited meal-idea-regeneration cost tail risk.
+- [ ] Increase invite-code entropy beyond the current 720 combinations (already flagged above, Data isolation) before codes start circulating among a bigger group.
+
+### Before a wider or public rollout
+
+- [ ] Email-change flow — no `supabase.auth.updateUser({ email })` path exists anywhere today; a changed or mistyped email currently requires a manual fix in the Supabase dashboard.
+- [ ] Account deletion / data export — nothing implemented; a tester who wants out leaves an orphaned `auth.users` row and household data behind.
+- [ ] Expiry / spoilage alerts — the single biggest feature gap versus comparable pantry apps (AnyList, Mealime, and newer AI-receipt-scan entrants).
+
+### Structural, not code
+
+- [ ] Decide Vercel Hobby vs. Pro deliberately. Hobby's non-commercial-use clause is worth a real decision given eventual app-store intent — not urgent for a private pilot, but shouldn't be a default either.
+- [ ] Set a Supabase Storage trigger point before hitting the Free tier's 1GB file-storage cap. Receipt/recipe photos are uncompressed and capped at 3.5MB each with no cleanup policy — 20 households scanning a few receipts/week could approach the cap within 1–2 months. Options: client-side compression, a retention policy for old receipt photos, or Supabase Pro ($25/mo).
+- [ ] Stand up a lightweight support channel for testers (a shared form or doc is enough) — there's no in-app way to report a problem today.
+- [ ] A monthly glance at Anthropic usage/cost. Modeled at ~$1/household/month (~$20–30/month for 20 households) — cheap enough that it doesn't need a dashboard, just a recurring check so spend stays a known number.
+
+> Full detail, cost modeling, and market comparison behind these items: see the Lemmy Readiness Review (2026-07-24).
+
+---
+
 *End of document*
