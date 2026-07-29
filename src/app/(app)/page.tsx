@@ -9,6 +9,7 @@ import UseTheseUp from '@/components/dashboard/UseTheseUp'
 import MostlyInStockRecipes from '@/components/dashboard/MostlyInStockRecipes'
 import ChefPrefetch from '@/components/dashboard/ChefPrefetch'
 import DashboardRefresh from '@/components/dashboard/DashboardRefresh'
+import DashboardErrorState from '@/components/dashboard/DashboardErrorState'
 import { getChefContext } from '@/lib/chefData'
 import { aggregateInventoryByItem, isRunningLow } from '@/lib/lowStock'
 import { tracksShelfLife, shelfLifeRatio } from '@/lib/shelfLife'
@@ -39,17 +40,26 @@ export default async function DashboardPage() {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect('/auth')
 
-  const { data: profile } = await supabase
+  const { data: profile, error: profileError } = await supabase
     .from('profiles')
     .select('display_name, household_id, households(id, name)')
     .eq('id', user.id)
     .single()
 
+  if (profileError) {
+    return <DashboardErrorState message="Couldn't load your account — try again." />
+  }
+
   if (!profile?.household_id) redirect('/onboarding')
 
   const household = profile.households as unknown as { id: string; name: string }
 
-  const [{ data: members }, { data: inventory }, chefContext, { data: savedRecipes }] = await Promise.all([
+  const [
+    { data: members },
+    { data: inventory, error: inventoryError },
+    chefContext,
+    { data: savedRecipes },
+  ] = await Promise.all([
     supabase
       .from('profiles')
       .select('display_name, avatar_emoji')
@@ -153,15 +163,19 @@ export default async function DashboardPage() {
         />
 
         {/* Body — design spec: 14px top, 20px sides, 16px bottom */}
-        <DashboardRefresh>
-          <div className="flex flex-col gap-4 px-5 pt-14px pb-4">
-            <StatCards itemCount={itemCount} lowCount={allLowItems.length} estValue={estValue} />
-            {isEmpty ? <AddFirstItemCard /> : <RecipeTeaser />}
-            <RunningLow items={lowItems} totalLowCount={allLowItems.length} />
-            {oldestItems.length > 0 && <UseTheseUp items={oldestItems} />}
-            <MostlyInStockRecipes recipes={mostlyInStockRecipes} />
-          </div>
-        </DashboardRefresh>
+        {inventoryError ? (
+          <DashboardErrorState message="Couldn't load your pantry — try again." />
+        ) : (
+          <DashboardRefresh>
+            <div className="flex flex-col gap-4 px-5 pt-14px pb-4">
+              <StatCards itemCount={itemCount} lowCount={allLowItems.length} estValue={estValue} />
+              {isEmpty ? <AddFirstItemCard /> : <RecipeTeaser />}
+              <RunningLow items={lowItems} totalLowCount={allLowItems.length} />
+              {oldestItems.length > 0 && <UseTheseUp items={oldestItems} />}
+              <MostlyInStockRecipes recipes={mostlyInStockRecipes} />
+            </div>
+          </DashboardRefresh>
+        )}
       </div>
     </div>
   )
