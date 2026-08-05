@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import Anthropic from '@anthropic-ai/sdk'
 import { z } from 'zod'
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod'
+import { requireHouseholdForAi } from '@/lib/apiAuth'
 
 const client = new Anthropic()
 
@@ -12,6 +13,9 @@ const FindRecipeSchema = z.object({
 })
 
 export async function POST(request: Request) {
+  const ctx = await requireHouseholdForAi()
+  if (ctx instanceof NextResponse) return ctx
+
   const body = await request.json().catch(() => null)
   const idea = typeof body?.idea === 'string' ? body.idea.trim() : ''
   if (!idea) {
