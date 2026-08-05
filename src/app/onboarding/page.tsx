@@ -39,10 +39,19 @@ const GLASS_CARD: React.CSSProperties = {
   boxShadow: 'oklch(1 0 0 / 0.7) 0px 0px 0px inset, oklch(0.3 0.02 85 / 0.25) 0px 4px 14px -8px',
 }
 
+// 32 words x 900 numbers (100-999) = 28,800 combinations — widened from the
+// original 8 words x 90 numbers (720) once test households started sharing
+// codes beyond a small personally-invited circle. See the Security Checklist
+// in pantry-app-build-plan.md.
 function generateInviteCode() {
-  const words = ['PINE', 'SAGE', 'MINT', 'BASIL', 'THYME', 'DILL', 'KALE', 'PLUM']
+  const words = [
+    'PINE', 'SAGE', 'MINT', 'BASIL', 'THYME', 'DILL', 'KALE', 'PLUM',
+    'LEEK', 'LIME', 'FIG', 'PEAR', 'CLOVE', 'CUMIN', 'OKRA', 'BEET',
+    'YAM', 'ONION', 'APPLE', 'GRAPE', 'LEMON', 'OLIVE', 'PEACH', 'MELON',
+    'MAPLE', 'HONEY', 'GINGER', 'PEPPER', 'FENNEL', 'ALMOND', 'WALNUT', 'PECAN',
+  ]
   const word = words[Math.floor(Math.random() * words.length)]
-  const num = Math.floor(10 + Math.random() * 90)
+  const num = Math.floor(100 + Math.random() * 900)
   return `${word}-${num}`
 }
 
