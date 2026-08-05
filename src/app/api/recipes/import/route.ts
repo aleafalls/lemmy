@@ -7,6 +7,7 @@ import { decodeHTML } from 'entities'
 import Anthropic from '@anthropic-ai/sdk'
 import { z } from 'zod'
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod'
+import { requireHouseholdForAi } from '@/lib/apiAuth'
 import { COURSE_TYPES } from '@/lib/constants'
 
 const client = new Anthropic()
@@ -403,6 +404,13 @@ export async function POST(request: Request) {
     $('script, style, noscript').remove()
     const pageText = $('body').text().replace(/\s+/g, ' ').trim().slice(0, 15000)
     const fallbackImage = recipeNode ? extractImage((recipeNode as Record<string, unknown>).image) : null
+
+    // Only gate/count against the household's AI cap here, right before the
+    // actual Claude call — most imports resolve via structured data above
+    // and never reach this branch, so they shouldn't cost quota.
+    const ctx = await requireHouseholdForAi()
+    if (ctx instanceof NextResponse) return ctx
+
     try {
       imported = await fromClaudeExtraction(pageText, fallbackImage)
     } catch {

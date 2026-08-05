@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import Anthropic from '@anthropic-ai/sdk'
 import { z } from 'zod'
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod'
+import { requireHouseholdForAi } from '@/lib/apiAuth'
 
 const MealIdeaIngredientSchema = z.object({
   name: z.string().describe('Ingredient name — match the household inventory name when it\'s an on-hand item'),
@@ -46,6 +47,9 @@ const SHOPPING_RULES: Record<ShoppingMode, string> = {
 const client = new Anthropic()
 
 export async function POST(request: Request) {
+  const ctx = await requireHouseholdForAi()
+  if (ctx instanceof NextResponse) return ctx
+
   const body = await request.json().catch(() => null)
 
   const inventory: InventoryItem[] = Array.isArray(body?.inventory) ? body.inventory : []

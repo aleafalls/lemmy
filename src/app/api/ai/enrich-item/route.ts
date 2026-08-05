@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import Anthropic from '@anthropic-ai/sdk'
 import { z } from 'zod'
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod'
+import { requireHouseholdForAi } from '@/lib/apiAuth'
 import { CATEGORIES, UNITS_GROUPED, LOCATIONS } from '@/lib/constants'
 import { CANONICAL_NAME_DESCRIPTION } from '@/lib/canonicalIngredient'
 
@@ -40,6 +41,9 @@ const SHOPPING_TIER_DESCRIPTIONS: Record<number, string> = {
 const client = new Anthropic()
 
 export async function POST(request: Request) {
+  const ctx = await requireHouseholdForAi()
+  if (ctx instanceof NextResponse) return ctx
+
   const body = await request.json().catch(() => null)
   const name = typeof body?.name === 'string' ? body.name.trim() : ''
   if (!name) {

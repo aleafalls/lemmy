@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import Anthropic from '@anthropic-ai/sdk'
 import { z } from 'zod'
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod'
-import { createClient } from '@/lib/supabase/server'
+import { requireHouseholdForAi } from '@/lib/apiAuth'
 import { COURSE_TYPES } from '@/lib/constants'
 
 const client = new Anthropic()
@@ -30,19 +30,9 @@ function matchCourseType(value: string | null): string {
 }
 
 export async function POST(request: Request) {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) {
-    return NextResponse.json({ error: 'Not signed in.' }, { status: 401 })
-  }
-  const { data: profile } = await supabase
-    .from('profiles')
-    .select('household_id')
-    .eq('id', user.id)
-    .single()
-  if (!profile?.household_id) {
-    return NextResponse.json({ error: 'No household found.' }, { status: 400 })
-  }
+  const ctx = await requireHouseholdForAi()
+  if (ctx instanceof NextResponse) return ctx
+  const { supabase, householdId } = ctx
 
   const formData = await request.formData().catch(() => null)
   const file = formData?.get('photo')
@@ -61,7 +51,7 @@ export async function POST(request: Request) {
   // Best-effort archival copy — extraction below works off the in-memory
   // bytes regardless, so a storage hiccup shouldn't block the import.
   const ext = file.type.split('/')[1] ?? 'jpg'
-  const path = `${profile.household_id}/${crypto.randomUUID()}.${ext}`
+  const path = `${householdId}/${crypto.randomUUID()}.${ext}`
   supabase.storage.from('recipe-photos').upload(path, bytes, { contentType: file.type })
     .catch(err => console.error('Recipe photo upload failed:', err))
 

@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import Anthropic from '@anthropic-ai/sdk'
 import { z } from 'zod'
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod'
+import { requireHouseholdForAi } from '@/lib/apiAuth'
 import { CATEGORIES } from '@/lib/constants'
 import { CANONICAL_NAME_DESCRIPTION } from '@/lib/canonicalIngredient'
 
@@ -19,6 +20,9 @@ const ResponseSchema = z.object({
 })
 
 export async function POST(request: Request) {
+  const ctx = await requireHouseholdForAi()
+  if (ctx instanceof NextResponse) return ctx
+
   const body = await request.json().catch(() => null)
   const names: string[] = Array.isArray(body?.names)
     ? body.names.filter((n: unknown): n is string => typeof n === 'string')
