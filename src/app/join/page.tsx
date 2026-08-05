@@ -77,7 +77,7 @@ function JoinForm() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   // OTP sign-in code — distinct from `code` above, which is the invite code
-  // (e.g. "PINE-42") used to look up the household.
+  // (e.g. "PINE-482") used to look up the household.
   const [otpCode, setOtpCode] = useState('')
   const [verifyingOtp, setVerifyingOtp] = useState(false)
   const [resendCooldown, setResendCooldown] = useState(0)
@@ -321,7 +321,7 @@ function JoinForm() {
                 type="text"
                 required
                 autoFocus
-                placeholder="e.g. PINE-42"
+                placeholder="e.g. PINE-482"
                 value={code}
                 onChange={e => setCode(e.target.value.toUpperCase())}
                 className="rounded-xl text-sm font-bold tracking-widest text-center"

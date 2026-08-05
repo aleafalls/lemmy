@@ -1193,7 +1193,7 @@ Not a build phase — a set of checks worth running through before opening the a
 
 - [ ] RLS is enabled on every table, including ones added outside Phase 1 (`stores`, and later `recipes`, `recipe_ingredients`, `household_preferences`) — spot-check in Table Editor after creating any new table, not just at initial setup.
 - [ ] Owner-only actions (removing a member) are enforced by a database policy (`is_household_owner()`, Phase 10), not just hidden in the UI — a determined user could otherwise call the API directly.
-- [ ] Invite codes are low-entropy by design (8 words × 90 numbers = 720 combinations, e.g. `PINE-42`) — fine for a small circle of people you've personally invited, but don't treat them as real access control if the household roster grows beyond that. Worth revisiting (longer codes, or an approval step before someone joins) if the app is ever shared more broadly.
+- [ ] Invite codes are still low-entropy by design (32 words × 900 numbers = 28,800 combinations, e.g. `PINE-482` — widened 2026-08 from the original 8 × 90 = 720) — fine for a pilot-sized circle of people you've personally invited, but don't treat them as real access control if the household roster grows well beyond that. Worth revisiting (longer codes, or an approval step before someone joins) if the app is ever shared more broadly.
 
 ### API routes
 
@@ -1208,10 +1208,10 @@ Not a build phase — a checklist for opening Lemmy to 10–20 outside test user
 
 ### Before inviting the first testers
 
-- [ ] Dashboard (`src/app/(app)/page.tsx`) and Inventory (`src/app/(app)/inventory/page.tsx:79-91`) treat a failed Supabase read the same as an empty household — surface an actual error state instead. Otherwise a network hiccup reads to a tester as "my data disappeared."
-- [ ] Add a self-service "leave household" action for non-owner members — `HouseholdClient.tsx:315` currently only lets the owner remove others; a regular member has no exit today.
+- [x] Dashboard (`src/app/(app)/page.tsx`) and Inventory (`src/app/(app)/inventory/page.tsx:79-91`) treat a failed Supabase read the same as an empty household — surface an actual error state instead. Otherwise a network hiccup reads to a tester as "my data disappeared." (PR #7, merged)
+- [x] Add a self-service "leave household" action for non-owner members — `HouseholdClient.tsx:315` currently only lets the owner remove others; a regular member has no exit today. (PR #8)
 - [ ] Add a basic per-household daily cap on the AI routes that have no rate limiting today (`enrich-item`, `find-recipe`, `meal-ideas`, `recipes/import`, `canonicalize-ingredients`) — closes the "Enrich All" bulk-backfill and unlimited meal-idea-regeneration cost tail risk.
-- [ ] Increase invite-code entropy beyond the current 720 combinations (already flagged above, Data isolation) before codes start circulating among a bigger group.
+- [x] Increase invite-code entropy beyond the previous 720 combinations (already flagged above, Data isolation) before codes start circulating among a bigger group. Now 32 words × 900 numbers = 28,800 combinations.
 
 ### Before a wider or public rollout
 
