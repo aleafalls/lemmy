@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { Input } from '@/components/ui/input'
@@ -46,13 +46,42 @@ function generateInviteCode() {
   return `${word}-${num}`
 }
 
+type Step = 'checking' | 'tour' | 'name' | 'household'
+
 export default function OnboardingPage() {
   const router = useRouter()
-  const [step, setStep] = useState<'tour' | 'name' | 'household'>('tour')
+  const [step, setStep] = useState<Step>('checking')
   const [displayName, setDisplayName] = useState('')
   const [householdName, setHouseholdName] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
+
+  // A returning user (e.g. just left or was removed from a household) already
+  // has a saved name and has seen the tour — skip straight to the household
+  // step instead of making them sit through onboarding again.
+  useEffect(() => {
+    let cancelled = false
+    async function init() {
+      const supabase = createClient()
+      const { data: { user } } = await supabase.auth.getUser()
+      if (cancelled || !user) { setStep('tour'); return }
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('display_name')
+        .eq('id', user.id)
+        .single()
+      if (cancelled) return
+      if (profile?.display_name) {
+        setDisplayName(profile.display_name)
+        setStep('household')
+      } else {
+        setStep('tour')
+      }
+    }
+    init()
+    return () => { cancelled = true }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- run once on mount
+  }, [])
 
   async function handleNameSubmit(e: React.FormEvent) {
     e.preventDefault()
@@ -186,6 +215,12 @@ export default function OnboardingPage() {
         border: '1px solid oklch(100% 0 0 / 0.6)',
         boxShadow: 'oklch(1 0 0 / 0.7) 0px 0px 0px inset, oklch(0.3 0.02 85 / 0.25) 0px 8px 32px -8px',
       }}>
+        {step === 'checking' ? (
+          <div style={{ textAlign: 'center', padding: '24px 0' }}>
+            <p style={{ fontSize: 14, color: 'var(--muted)', margin: 0 }}>Loading…</p>
+          </div>
+        ) : (
+        <>
         {/* Title + description, or Skip for the tour */}
         <div style={{ marginBottom: 20 }}>
           {step === 'tour' ? (
@@ -278,6 +313,8 @@ export default function OnboardingPage() {
               </a>
             </div>
           </form>
+        )}
+        </>
         )}
       </div>
     </div>

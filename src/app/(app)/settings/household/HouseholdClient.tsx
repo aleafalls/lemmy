@@ -61,6 +61,9 @@ export default function HouseholdClient({ userId, household, members }: Props) {
   const [removeTarget, setRemoveTarget] = useState<Member | null>(null)
   const [removing, setRemoving] = useState(false)
   const [removeError, setRemoveError] = useState('')
+  const [leaveConfirmOpen, setLeaveConfirmOpen] = useState(false)
+  const [leaving, setLeaving] = useState(false)
+  const [leaveError, setLeaveError] = useState('')
   const [enrichingAll, setEnrichingAll] = useState(false)
   const [enrichProgress, setEnrichProgress] = useState<{ done: number; total: number } | null>(null)
 
@@ -120,6 +123,17 @@ export default function HouseholdClient({ userId, household, members }: Props) {
     setRemoving(false)
     if (error) { setRemoveError('Something went wrong. Please try again.'); return }
     setRemoveTarget(null)
+    router.refresh()
+  }
+
+  async function leaveHousehold() {
+    setLeaving(true)
+    setLeaveError('')
+    const supabase = createClient()
+    const { error } = await supabase.from('profiles').update({ household_id: null }).eq('id', userId)
+    setLeaving(false)
+    if (error) { setLeaveError('Something went wrong. Please try again.'); return }
+    router.push('/onboarding')
     router.refresh()
   }
 
@@ -325,6 +339,19 @@ export default function HouseholdClient({ userId, household, members }: Props) {
                     Remove
                   </button>
                 )}
+                {!isOwner && member.id === userId && (
+                  <button
+                    type="button"
+                    onClick={() => { setLeaveError(''); setLeaveConfirmOpen(true) }}
+                    style={{
+                      background: 'none', border: 'none', cursor: 'pointer',
+                      color: 'var(--red)', fontSize: 13, fontWeight: 700,
+                      fontFamily: 'inherit', padding: '4px 0', flexShrink: 0,
+                    }}
+                  >
+                    Leave
+                  </button>
+                )}
               </div>
             )
           })}
@@ -395,6 +422,41 @@ export default function HouseholdClient({ userId, household, members }: Props) {
             </button>
             <button
               onClick={() => setRemoveTarget(null)}
+              style={{
+                padding: '14px', borderRadius: 12,
+                border: '1.5px solid var(--divider)', background: 'none',
+                color: 'var(--foreground)', fontWeight: 600, fontSize: 14, cursor: 'pointer',
+              }}
+            >
+              Cancel
+            </button>
+          </div>
+        </SheetContent>
+      </Sheet>
+
+      <Sheet open={leaveConfirmOpen} onOpenChange={o => !o && setLeaveConfirmOpen(false)}>
+        <SheetContent side="bottom" className="rounded-t-3xl px-6 pt-6 pb-10"
+          style={{ background: 'oklch(97% 0.006 85)', border: 'none' }}>
+          <h2 className="text-lg font-extrabold text-center mb-2" style={{ color: 'var(--foreground)' }}>
+            Leave {household.name}?
+          </h2>
+          <p className="text-sm text-center mb-6" style={{ color: 'var(--muted)' }}>
+            You&apos;ll lose access to its inventory, shopping list, and recipes. You can rejoin later with the invite code.
+          </p>
+          {leaveError && <p className="text-sm text-center mb-4" style={{ color: 'var(--red)' }}>{leaveError}</p>}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <button
+              onClick={leaveHousehold}
+              disabled={leaving}
+              style={{
+                padding: '14px', borderRadius: 12, border: 'none',
+                background: 'var(--red)', color: '#fff', fontWeight: 700, fontSize: 14, cursor: 'pointer',
+              }}
+            >
+              {leaving ? 'Leaving…' : 'Yes, leave'}
+            </button>
+            <button
+              onClick={() => setLeaveConfirmOpen(false)}
               style={{
                 padding: '14px', borderRadius: 12,
                 border: '1.5px solid var(--divider)', background: 'none',
