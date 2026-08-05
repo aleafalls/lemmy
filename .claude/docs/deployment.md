@@ -58,6 +58,11 @@ If you want to test a bigger change on your phone first:
 - Various other `pantry-*-aleafalls23.vercel.app` / `lemmy-*-aleafalls23.vercel.app` strings you may see in `vercel alias ls` or `vercel ls` are auto-generated per-deployment URLs, not real domains — safe to ignore, they're not user-facing.
 - Every git branch gets a **stable** alias once pushed: `lemmy-git-<branch-name>-aleafalls23.vercel.app` (this is how the `staging` URL above works). Note: if a branch's HEAD commit is byte-identical to a commit Vercel already built (e.g. right after creating a new branch with no new commits), it may **not** trigger a fresh build/alias — an empty commit (`git commit --allow-empty`) forces one if you need to confirm a branch alias is live.
 
+### Supabase — one database, all environments
+There is a single Supabase project (`NEXT_PUBLIC_SUPABASE_URL` in `.env.local`), and it backs local dev, `staging`, and production (`mylemmy.app`) all at once — confirmed by Erica 2026-08. There's no separate staging database. Practical implications:
+- Any schema/RLS/RPC SQL run once in the Supabase SQL Editor (dev, or anywhere) is immediately live everywhere — never needs to be repeated per environment before merging a PR that depends on it.
+- Data isn't isolated either — test accounts/households created while developing locally are the same rows visible on `staging` and production. Keep that in mind before deleting or mutating anything that looks like test data; confirm it's actually disposable first.
+
 ### Branch protection on `main`
 Configured via `gh api -X PUT repos/aleafalls/lemmy/branches/main/protection`:
 - `required_pull_request_reviews.required_approving_review_count`: `0` (PR required, but no second approver — there's only one developer; GitHub does support 0 here, don't assume it needs to be ≥1)
